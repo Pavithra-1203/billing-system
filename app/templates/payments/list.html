@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+
+{% block title %}Payments Log - {{ company_name }}{% endblock %}
+{% block page_title %}Payments & Transactions Ledger{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">All Completed Payments ({{ total }})</h2>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Payment Date</th>
+          <th>Invoice #</th>
+          <th>Customer</th>
+          <th>Payment Method</th>
+          <th>Reference / Txn #</th>
+          <th>Notes</th>
+          <th style="text-align: right;">Amount</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for pay in payments %}
+        <tr>
+          <td style="color: var(--text-secondary);">{{ pay.payment_date }}</td>
+          <td>
+            {% if pay.invoice %}
+            <a href="/invoices/{{ pay.invoice.id }}" style="font-weight: 600; color: #818cf8; text-decoration: none;">
+              {{ pay.invoice.invoice_number }}
+            </a>
+            {% else %}
+            #{{ pay.invoice_id }}
+            {% endif %}
+          </td>
+          <td>
+            {% if pay.invoice and pay.invoice.customer %}
+            <a href="/customers/{{ pay.invoice.customer.id }}" style="color: var(--text-primary); text-decoration: none;">
+              {{ pay.invoice.customer.name }}
+            </a>
+            {% else %}
+            <span style="color: var(--text-muted);">—</span>
+            {% endif %}
+          </td>
+          <td>
+            <span class="badge badge-paid">{{ pay.payment_method.value.replace('_', ' ') }}</span>
+          </td>
+          <td>
+            <code style="background: rgba(255,255,255,0.05); padding: 2px 6px; border-radius: 4px;">{{ pay.reference_number or '—' }}</code>
+          </td>
+          <td style="color: var(--text-muted); font-size: 0.85rem;">{{ pay.notes or '—' }}</td>
+          <td style="text-align: right; font-weight: 600; color: var(--success); font-size: 0.95rem;">
+            +{{ currency_symbol }}{{ "{:,.2f}".format(pay.amount) }}
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="7" style="text-align: center; color: var(--text-muted); padding: 3rem;">
+            No payment records found. Payments can be recorded against any active invoice.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

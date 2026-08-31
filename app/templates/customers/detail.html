@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+
+{% block title %}{{ customer.name }} - {{ company_name }}{% endblock %}
+{% block page_title %}{{ customer.name }}{% endblock %}
+
+{% block topbar_actions %}
+<div style="display: flex; gap: 0.75rem;">
+  <a href="/invoices/new?customer_id={{ customer.id }}" class="btn btn-primary btn-sm">+ Create Invoice</a>
+  <button class="btn btn-danger btn-sm" onclick="deleteCustomer({{ customer.id }})">Delete</button>
+</div>
+{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 1.5rem;">
+  <a href="/customers" style="color: var(--text-secondary); text-decoration: none; font-size: 0.875rem;">← Back to Customers</a>
+</div>
+
+<!-- Customer Profile Summary Cards -->
+<div class="kpi-grid">
+  <div class="kpi-card kpi-primary">
+    <div class="kpi-header">
+      <span class="kpi-label">Total Invoiced</span>
+      <div class="kpi-icon-pill">📄</div>
+    </div>
+    <div class="kpi-value">{{ currency_symbol }}{{ "{:,.2f}".format(financial.total_invoiced) }}</div>
+    <div class="kpi-subtitle">{{ financial.invoice_count }} total invoices</div>
+  </div>
+
+  <div class="kpi-card kpi-success">
+    <div class="kpi-header">
+      <span class="kpi-label">Total Paid</span>
+      <div class="kpi-icon-pill">✓</div>
+    </div>
+    <div class="kpi-value">{{ currency_symbol }}{{ "{:,.2f}".format(financial.total_paid) }}</div>
+    <div class="kpi-subtitle">Collected revenue</div>
+  </div>
+
+  <div class="kpi-card kpi-warning">
+    <div class="kpi-header">
+      <span class="kpi-label">Outstanding Balance</span>
+      <div class="kpi-icon-pill">⏳</div>
+    </div>
+    <div class="kpi-value">{{ currency_symbol }}{{ "{:,.2f}".format(financial.outstanding_balance) }}</div>
+    <div class="kpi-subtitle">Due from client</div>
+  </div>
+
+  <div class="kpi-card">
+    <div class="kpi-header">
+      <span class="kpi-label">Account Status</span>
+      <span class="badge badge-{{ customer.status.value.lower() }}">{{ customer.status.value }}</span>
+    </div>
+    <div style="margin-top: 0.5rem; font-size: 0.9rem; color: var(--text-secondary);">
+      <div>Tax ID: {{ customer.tax_id or 'None' }}</div>
+      <div>Since: {{ customer.created_at.strftime('%b %d, %Y') }}</div>
+    </div>
+  </div>
+</div>
+
+<!-- Customer Information & Invoice History Grid -->
+<div style="display: grid; grid-template-columns: 320px 1fr; gap: 1.5rem; align-items: flex-start;">
+  <!-- Details Card -->
+  <div class="card">
+    <h2 class="card-title" style="margin-bottom: 1.25rem;">Contact & Billing Details</h2>
+    
+    <div style="display: flex; flex-direction: column; gap: 1rem; font-size: 0.9rem;">
+      <div>
+        <div style="color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase;">Company</div>
+        <div style="font-weight: 500;">{{ customer.company or 'Individual' }}</div>
+      </div>
+      <div>
+        <div style="color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase;">Email</div>
+        <div>{{ customer.email }}</div>
+      </div>
+      <div>
+        <div style="color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase;">Phone</div>
+        <div>{{ customer.phone or 'N/A' }}</div>
+      </div>
+      <div>
+        <div style="color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase;">Address</div>
+        <div>
+          {{ customer.address or '' }}<br>
+          {% if customer.city %}{{ customer.city }}, {% endif %}
+          {% if customer.state %}{{ customer.state }} {% endif %}
+          {{ customer.postal_code or '' }}<br>
+          {{ customer.country or '' }}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Invoices Table -->
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Invoices History</h2>
+      <a href="/invoices/new?customer_id={{ customer.id }}" class="btn btn-primary btn-sm">+ New Invoice</a>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Invoice #</th>
+            <th>Issue Date</th>
+            <th>Due Date</th>
+            <th>Amount</th>
+            <th>Paid</th>
+            <th>Status</th>
+            <th style="text-align: right;">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for inv in invoices %}
+          <tr>
+            <td>
+              <a href="/invoices/{{ inv.id }}" style="color: #818cf8; font-weight: 600; text-decoration: none;">
+                {{ inv.invoice_number }}
+              </a>
+            </td>
+            <td>{{ inv.issue_date }}</td>
+            <td>{{ inv.due_date }}</td>
+            <td style="font-weight: 600;">{{ currency_symbol }}{{ "{:,.2f}".format(inv.total_amount) }}</td>
+            <td>{{ currency_symbol }}{{ "{:,.2f}".format(inv.amount_paid) }}</td>
+            <td>
+              <span class="badge badge-{{ inv.status.value.lower() }}">{{ inv.status.value }}</span>
+            </td>
+            <td style="text-align: right;">
+              <a href="/invoices/{{ inv.id }}" class="btn btn-secondary btn-sm">View</a>
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="7" style="text-align: center; color: var(--text-muted); padding: 3rem;">
+              No invoices generated for this customer yet.
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

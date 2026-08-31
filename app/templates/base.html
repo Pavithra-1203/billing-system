@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}{{ company_name }}{% endblock %} - Invoicing & Billing</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/style.css">
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <div class="app-container">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <a href="/" class="brand-logo">
+        <div class="brand-icon">⚡</div>
+        <span class="brand-name">{{ company_name }}</span>
+      </a>
+
+      <nav class="nav-section">
+        <a href="/" class="nav-link {% if active_tab == 'dashboard' %}active{% endif %}">
+          <span class="nav-icon">📊</span>
+          <span class="nav-text">Dashboard</span>
+        </a>
+        <a href="/invoices" class="nav-link {% if active_tab == 'invoices' %}active{% endif %}">
+          <span class="nav-icon">📄</span>
+          <span class="nav-text">Invoices</span>
+        </a>
+        <a href="/customers" class="nav-link {% if active_tab == 'customers' %}active{% endif %}">
+          <span class="nav-icon">👥</span>
+          <span class="nav-text">Customers</span>
+        </a>
+        <a href="/products" class="nav-link {% if active_tab == 'products' %}active{% endif %}">
+          <span class="nav-icon">📦</span>
+          <span class="nav-text">Products & Pricing</span>
+        </a>
+        <a href="/payments" class="nav-link {% if active_tab == 'payments' %}active{% endif %}">
+          <span class="nav-icon">💳</span>
+          <span class="nav-text">Payments Log</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <a href="/docs" target="_blank" class="api-link">
+          <span>⚡ Interactive API Docs</span>
+          <span>↗</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div class="page-title-wrap">
+          <h1 class="page-title">{% block page_title %}Dashboard{% endblock %}</h1>
+        </div>
+        <div class="topbar-actions">
+          {% block topbar_actions %}
+          <a href="/invoices/new" class="btn btn-primary btn-sm">
+            <span>+</span>
+            <span>New Invoice</span>
+          </a>
+          {% endblock %}
+        </div>
+      </header>
+
+      <main class="content-body">
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  <!-- Toast Notifications Container -->
+  <div class="toast-container"></div>
+
+  <script src="/static/js/main.js"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

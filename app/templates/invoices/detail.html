@@ -1,0 +1,238 @@
+{% extends "base.html" %}
+
+{% block title %}{{ invoice.invoice_number }} - {{ company_name }}{% endblock %}
+{% block page_title %}{{ invoice.invoice_number }}{% endblock %}
+
+{% block topbar_actions %}
+<div style="display: flex; gap: 0.75rem;">
+  <a href="/invoices/{{ invoice.id }}/print" target="_blank" class="btn btn-secondary btn-sm">🖨 Print / PDF</a>
+  {% if invoice.status.value != 'PAID' and invoice.status.value != 'CANCELLED' %}
+  <button class="btn btn-primary btn-sm" data-modal-target="modal-record-payment">💳 Record Payment</button>
+  {% endif %}
+  <button class="btn btn-danger btn-sm" onclick="deleteInvoice({{ invoice.id }})">Delete</button>
+</div>
+{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 1.5rem;">
+  <a href="/invoices" style="color: var(--text-secondary); text-decoration: none; font-size: 0.875rem;">← Back to Invoices</a>
+</div>
+
+<!-- Header Summary Card -->
+<div class="card" style="margin-bottom: 1.5rem;">
+  <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem;">
+    <div>
+      <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem;">
+        <h2 style="font-size: 1.5rem; font-weight: 700;">{{ invoice.invoice_number }}</h2>
+        <span class="badge badge-{{ invoice.status.value.lower() }}">{{ invoice.status.value }}</span>
+      </div>
+      <div style="color: var(--text-secondary); font-size: 0.9rem;">
+        Issued to: 
+        <a href="/customers/{{ invoice.customer_id }}" style="color: #818cf8; font-weight: 600; text-decoration: none;">
+          {{ invoice.customer.name }}
+        </a>
+        {% if invoice.customer.company %} ({{ invoice.customer.company }}){% endif %}
+      </div>
+    </div>
+
+    <!-- Quick Status Changer -->
+    <div style="display: flex; gap: 0.5rem; align-items: center;">
+      <span style="font-size: 0.825rem; color: var(--text-muted);">Change Status:</span>
+      <button class="btn btn-secondary btn-sm" onclick="updateInvoiceStatus({{ invoice.id }}, 'SENT')">Sent</button>
+      <button class="btn btn-secondary btn-sm" onclick="updateInvoiceStatus({{ invoice.id }}, 'PAID')">Paid</button>
+      <button class="btn btn-secondary btn-sm" onclick="updateInvoiceStatus({{ invoice.id }}, 'CANCELLED')">Cancel</button>
+    </div>
+  </div>
+
+  <div class="form-grid" style="margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border-color); grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));">
+    <div>
+      <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Issue Date</div>
+      <div style="font-weight: 500; margin-top: 0.25rem;">{{ invoice.issue_date }}</div>
+    </div>
+    <div>
+      <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Due Date</div>
+      <div style="font-weight: 500; margin-top: 0.25rem; {% if invoice.is_overdue %}color: var(--danger); font-weight: 700;{% endif %}">
+        {{ invoice.due_date }} {% if invoice.is_overdue %}(OVERDUE){% endif %}
+      </div>
+    </div>
+    <div>
+      <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Total Amount</div>
+      <div style="font-weight: 700; font-size: 1.1rem; color: var(--text-primary); margin-top: 0.25rem;">
+        {{ currency_symbol }}{{ "{:,.2f}".format(invoice.total_amount) }}
+      </div>
+    </div>
+    <div>
+      <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Amount Paid</div>
+      <div style="font-weight: 700; font-size: 1.1rem; color: var(--success); margin-top: 0.25rem;">
+        {{ currency_symbol }}{{ "{:,.2f}".format(invoice.amount_paid) }}
+      </div>
+    </div>
+    <div>
+      <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Balance Due</div>
+      <div style="font-weight: 700; font-size: 1.1rem; color: {% if invoice.balance_due > 0 %}var(--warning){% else %}var(--success){% endif %}; margin-top: 0.25rem;">
+        {{ currency_symbol }}{{ "{:,.2f}".format(invoice.balance_due) }}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Itemized Table Card -->
+<div class="card" style="margin-bottom: 1.5rem;">
+  <h2 class="card-title" style="margin-bottom: 1rem;">Line Items</h2>
+  <div class="table-responsive">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Description</th>
+          <th>Quantity</th>
+          <th>Unit Price</th>
+          <th>Tax Rate</th>
+          <th>Tax Amount</th>
+          <th style="text-align: right;">Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in invoice.items %}
+        <tr>
+          <td>
+            <div style="font-weight: 500;">{{ item.description }}</div>
+            {% if item.product %}
+            <div style="font-size: 0.75rem; color: var(--text-muted);">Catalog Item: {{ item.product.name }}</div>
+            {% endif %}
+          </td>
+          <td>{{ item.quantity }}</td>
+          <td>{{ currency_symbol }}{{ "{:,.2f}".format(item.unit_price) }}</td>
+          <td>{{ item.tax_rate }}%</td>
+          <td>{{ currency_symbol }}{{ "{:,.2f}".format(item.tax_amount) }}</td>
+          <td style="text-align: right; font-weight: 600;">{{ currency_symbol }}{{ "{:,.2f}".format(item.total) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Financial Summary Breakdown -->
+  <div style="display: flex; justify-content: flex-end; margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border-color);">
+    <div style="width: 300px; display: flex; flex-direction: column; gap: 0.6rem; font-size: 0.95rem;">
+      <div style="display: flex; justify-content: space-between; color: var(--text-secondary);">
+        <span>Subtotal:</span>
+        <span>{{ currency_symbol }}{{ "{:,.2f}".format(invoice.subtotal) }}</span>
+      </div>
+      <div style="display: flex; justify-content: space-between; color: var(--text-secondary);">
+        <span>Tax:</span>
+        <span>{{ currency_symbol }}{{ "{:,.2f}".format(invoice.tax_amount) }}</span>
+      </div>
+      {% if invoice.discount_amount > 0 %}
+      <div style="display: flex; justify-content: space-between; color: var(--text-secondary);">
+        <span>Discount:</span>
+        <span>-{{ currency_symbol }}{{ "{:,.2f}".format(invoice.discount_amount) }}</span>
+      </div>
+      {% endif %}
+      <div style="display: flex; justify-content: space-between; font-weight: 700; font-size: 1.15rem; border-top: 1px solid var(--border-color); padding-top: 0.6rem;">
+        <span>Total:</span>
+        <span>{{ currency_symbol }}{{ "{:,.2f}".format(invoice.total_amount) }}</span>
+      </div>
+      <div style="display: flex; justify-content: space-between; color: var(--success); font-weight: 600;">
+        <span>Paid:</span>
+        <span>-{{ currency_symbol }}{{ "{:,.2f}".format(invoice.amount_paid) }}</span>
+      </div>
+      <div style="display: flex; justify-content: space-between; font-weight: 700; font-size: 1.15rem; color: {% if invoice.balance_due > 0 %}var(--warning){% else %}var(--success){% endif %}; border-top: 1px dashed var(--border-color); padding-top: 0.6rem;">
+        <span>Remaining Due:</span>
+        <span>{{ currency_symbol }}{{ "{:,.2f}".format(invoice.balance_due) }}</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Payments History -->
+<div class="card" style="margin-bottom: 1.5rem;">
+  <div class="card-header">
+    <h2 class="card-title">Payment Transactions for this Invoice</h2>
+    {% if invoice.status.value != 'PAID' and invoice.status.value != 'CANCELLED' %}
+    <button class="btn btn-primary btn-sm" data-modal-target="modal-record-payment">+ Record Payment</button>
+    {% endif %}
+  </div>
+
+  <div class="table-responsive">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Payment Method</th>
+          <th>Reference #</th>
+          <th>Notes</th>
+          <th style="text-align: right;">Amount</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for pay in invoice.payments %}
+        <tr>
+          <td>{{ pay.payment_date }}</td>
+          <td><span class="badge badge-paid">{{ pay.payment_method.value.replace('_', ' ') }}</span></td>
+          <td><code>{{ pay.reference_number or '—' }}</code></td>
+          <td style="color: var(--text-secondary);">{{ pay.notes or '—' }}</td>
+          <td style="text-align: right; font-weight: 600; color: var(--success);">
+            +{{ currency_symbol }}{{ "{:,.2f}".format(pay.amount) }}
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="5" style="text-align: center; color: var(--text-muted); padding: 2rem;">
+            No payments recorded for this invoice yet.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Record Payment Modal -->
+<div class="modal-overlay" id="modal-record-payment">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3 style="font-size: 1.1rem; font-weight: 600;">Record Payment for {{ invoice.invoice_number }}</h3>
+      <button class="close-btn" data-modal-close>&times;</button>
+    </div>
+    <form id="record-payment-form">
+      <input type="hidden" id="payment_invoice_id" value="{{ invoice.id }}">
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Payment Amount ({{ currency_symbol }}) *</label>
+            <input type="number" step="0.01" min="0.01" max="{{ invoice.balance_due }}" id="payment_amount" class="form-control" value="{{ invoice.balance_due }}" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Payment Date *</label>
+            <input type="date" id="payment_date" class="form-control" value="{{ invoice.issue_date }}" required>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Payment Method *</label>
+            <select id="payment_method" class="form-select" required>
+              {% for method in payment_methods %}
+              <option value="{{ method.value }}">{{ method.value.replace('_', ' ') }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Transaction / Reference #</label>
+            <input type="text" id="payment_reference" class="form-control" placeholder="e.g. WIRE-894124 / CHK-102">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Payment Notes</label>
+          <textarea id="payment_notes" class="form-control" rows="2" placeholder="Optional notes regarding this payment transaction"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-modal-close>Cancel</button>
+        <button type="submit" class="btn btn-primary">Confirm & Record Payment</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+
+{% block title %}Customers - {{ company_name }}{% endblock %}
+{% block page_title %}Customer Directory{% endblock %}
+
+{% block topbar_actions %}
+<button class="btn btn-primary btn-sm" data-modal-target="modal-new-customer">
+  <span>+</span>
+  <span>Add Customer</span>
+</button>
+{% endblock %}
+
+{% block content %}
+<div class="toolbar">
+  <form method="GET" action="/customers" class="search-box">
+    <span class="search-icon">🔍</span>
+    <input type="text" name="search" class="form-control" placeholder="Search by name, company, email..." value="{{ search }}">
+  </form>
+
+  <div class="filter-pills">
+    <a href="/customers" class="pill-link {% if not status_filter %}active{% endif %}">All</a>
+    <a href="/customers?status_filter=ACTIVE" class="pill-link {% if status_filter == 'ACTIVE' %}active{% endif %}">Active</a>
+    <a href="/customers?status_filter=INACTIVE" class="pill-link {% if status_filter == 'INACTIVE' %}active{% endif %}">Inactive</a>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Customer / Company</th>
+          <th>Contact</th>
+          <th>Total Invoiced</th>
+          <th>Outstanding</th>
+          <th>Status</th>
+          <th style="text-align: right;">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in customers %}
+        {% set c = item.model %}
+        {% set fin = item.financial %}
+        <tr>
+          <td>
+            <a href="/customers/{{ c.id }}" style="font-weight: 600; color: #818cf8; text-decoration: none;">
+              {{ c.name }}
+            </a>
+            {% if c.company %}
+            <div style="font-size: 0.8rem; color: var(--text-muted);">{{ c.company }}</div>
+            {% endif %}
+          </td>
+          <td>
+            <div>{{ c.email }}</div>
+            {% if c.phone %}
+            <div style="font-size: 0.8rem; color: var(--text-secondary);">{{ c.phone }}</div>
+            {% endif %}
+          </td>
+          <td style="font-weight: 500;">{{ currency_symbol }}{{ "{:,.2f}".format(fin.total_invoiced) }}</td>
+          <td>
+            {% if fin.outstanding_balance > 0 %}
+            <span style="color: var(--warning); font-weight: 600;">{{ currency_symbol }}{{ "{:,.2f}".format(fin.outstanding_balance) }}</span>
+            {% else %}
+            <span style="color: var(--success);">{{ currency_symbol }}0.00</span>
+            {% endif %}
+          </td>
+          <td>
+            <span class="badge badge-{{ c.status.value.lower() }}">{{ c.status.value }}</span>
+          </td>
+          <td style="text-align: right;">
+            <a href="/invoices/new?customer_id={{ c.id }}" class="btn btn-secondary btn-sm" title="Create Invoice for Customer">+ Invoice</a>
+            <a href="/customers/{{ c.id }}" class="btn btn-secondary btn-sm">View</a>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="6" style="text-align: center; color: var(--text-muted); padding: 3rem;">
+            No customers found. Click <strong>"Add Customer"</strong> to create one.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Add Customer Modal -->
+<div class="modal-overlay" id="modal-new-customer">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3 style="font-size: 1.1rem; font-weight: 600;">Add New Customer</h3>
+      <button class="close-btn" data-modal-close>&times;</button>
+    </div>
+    <form id="create-customer-form">
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Full Name / Contact Name *</label>
+            <input type="text" name="name" class="form-control" required placeholder="Jane Doe">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Email Address *</label>
+            <input type="email" name="email" class="form-control" required placeholder="jane@acme.com">
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Company Name</label>
+            <input type="text" name="company" class="form-control" placeholder="Acme Corporation">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Phone Number</label>
+            <input type="tel" name="phone" class="form-control" placeholder="+1 (555) 234-5678">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Street Address</label>
+          <input type="text" name="address" class="form-control" placeholder="100 Innovation Way, Suite 200">
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">City</label>
+            <input type="text" name="city" class="form-control" placeholder="San Francisco">
+          </div>
+          <div class="form-group">
+            <label class="form-label">State / Province</label>
+            <input type="text" name="state" class="form-control" placeholder="CA">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Postal Code</label>
+            <input type="text" name="postal_code" class="form-control" placeholder="94107">
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Tax ID / VAT</label>
+            <input type="text" name="tax_id" class="form-control" placeholder="US-123456789">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Status</label>
+            <select name="status" class="form-select">
+              <option value="ACTIVE">ACTIVE</option>
+              <option value="INACTIVE">INACTIVE</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-modal-close>Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Customer</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Invoice {{ invoice.invoice_number }} - {{ company_name }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #f1f5f9;
+      color: #1e293b;
+      line-height: 1.5;
+      padding: 2rem 1rem;
+    }
+    .print-actions {
+      max-width: 800px;
+      margin: 0 auto 1.5rem auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.6rem 1.25rem;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid transparent;
+    }
+    .btn-primary { background: #4f46e5; color: #fff; }
+    .btn-secondary { background: #e2e8f0; color: #334155; }
+    
+    .invoice-card {
+      max-width: 800px;
+      margin: 0 auto;
+      background: #ffffff;
+      padding: 3rem;
+      border-radius: 12px;
+      box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1);
+      position: relative;
+    }
+    
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      border-bottom: 2px solid #e2e8f0;
+      padding-bottom: 2rem;
+      margin-bottom: 2rem;
+    }
+    .brand-name { font-size: 1.5rem; font-weight: 700; color: #1e293b; }
+    .brand-details { font-size: 0.85rem; color: #64748b; margin-top: 0.5rem; }
+    
+    .invoice-title-block { text-align: right; }
+    .invoice-title { font-size: 2rem; font-weight: 800; color: #4f46e5; letter-spacing: -0.02em; }
+    .invoice-meta { font-size: 0.9rem; color: #475569; margin-top: 0.5rem; }
+    
+    .status-stamp {
+      display: inline-block;
+      padding: 0.35rem 0.85rem;
+      border-radius: 9999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      margin-top: 0.5rem;
+    }
+    .stamp-paid { background: #d1fae5; color: #065f46; border: 1px solid #10b981; }
+    .stamp-sent { background: #e0f2fe; color: #0369a1; border: 1px solid #0ea5e9; }
+    .stamp-overdue { background: #fee2e2; color: #991b1b; border: 1px solid #ef4444; }
+    .stamp-draft { background: #f1f5f9; color: #475569; border: 1px solid #94a3b8; }
+    
+    .parties-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2rem;
+      margin-bottom: 2.5rem;
+    }
+    .party-title { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: #94a3b8; letter-spacing: 0.05em; margin-bottom: 0.5rem; }
+    .party-name { font-size: 1.1rem; font-weight: 600; color: #0f172a; }
+    .party-info { font-size: 0.9rem; color: #475569; margin-top: 0.25rem; }
+    
+    .table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 2rem;
+    }
+    .table th {
+      background: #f8fafc;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #64748b;
+      font-weight: 600;
+      text-align: left;
+      padding: 0.75rem 1rem;
+      border-top: 1px solid #e2e8f0;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .table td {
+      padding: 1rem;
+      border-bottom: 1px solid #f1f5f9;
+      font-size: 0.925rem;
+    }
+    
+    .totals-wrapper {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 2.5rem;
+    }
+    .totals-box {
+      width: 320px;
+    }
+    .total-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 0.4rem 0;
+      font-size: 0.95rem;
+      color: #475569;
+    }
+    .grand-total {
+      border-top: 2px solid #e2e8f0;
+      padding-top: 0.75rem;
+      margin-top: 0.5rem;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #0f172a;
+    }
+    
+    .footer-notes {
+      border-top: 1px solid #e2e8f0;
+      padding-top: 1.5rem;
+      font-size: 0.85rem;
+      color: #64748b;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2rem;
+    }
+
+    @media print {
+      body { background: transparent; padding: 0; }
+      .print-actions { display: none !important; }
+      .invoice-card { box-shadow: none; border-radius: 0; padding: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="print-actions">
+    <a href="/invoices/{{ invoice.id }}" class="btn btn-secondary">← Back to Invoice</a>
+    <button onclick="window.print()" class="btn btn-primary">🖨 Print / Save as PDF</button>
+  </div>
+
+  <div class="invoice-card">
+    <div class="header">
+      <div>
+        <div class="brand-name">{{ company_name }}</div>
+        <div class="brand-details">
+          {{ company_address }}<br>
+          Email: {{ company_email }} | Phone: {{ company_phone }}<br>
+          Tax ID: {{ company_tax_id }}
+        </div>
+      </div>
+      <div class="invoice-title-block">
+        <div class="invoice-title">INVOICE</div>
+        <div class="invoice-meta">
+          <strong>Invoice #:</strong> {{ invoice.invoice_number }}<br>
+          <strong>Issue Date:</strong> {{ invoice.issue_date }}<br>
+          <strong>Due Date:</strong> {{ invoice.due_date }}
+        </div>
+        <div>
+          <span class="status-stamp stamp-{{ invoice.status.value.lower() }}">{{ invoice.status.value }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="parties-grid">
+      <div>
+        <div class="party-title">Billed To:</div>
+        <div class="party-name">{{ invoice.customer.name }}</div>
+        {% if invoice.customer.company %}
+        <div style="font-weight: 500; color: #334155;">{{ invoice.customer.company }}</div>
+        {% endif %}
+        <div class="party-info">
+          {{ invoice.customer.address or '' }}<br>
+          {% if invoice.customer.city %}{{ invoice.customer.city }}, {% endif %}
+          {% if invoice.customer.state %}{{ invoice.customer.state }} {% endif %}
+          {{ invoice.customer.postal_code or '' }}<br>
+          {{ invoice.customer.country or '' }}<br>
+          Email: {{ invoice.customer.email }}
+          {% if invoice.customer.tax_id %}<br>Tax ID: {{ invoice.customer.tax_id }}{% endif %}
+        </div>
+      </div>
+
+      <div>
+        <div class="party-title">Payment Overview:</div>
+        <div style="background: #f8fafc; padding: 1rem; border-radius: 8px; border: 1px solid #e2e8f0;">
+          <div style="display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 0.4rem;">
+            <span>Total Invoiced:</span>
+            <span style="font-weight: 600;">{{ currency_symbol }}{{ "{:,.2f}".format(invoice.total_amount) }}</span>
+          </div>
+          <div style="display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 0.4rem; color: #059669;">
+            <span>Amount Paid:</span>
+            <span style="font-weight: 600;">-{{ currency_symbol }}{{ "{:,.2f}".format(invoice.amount_paid) }}</span>
+          </div>
+          <div style="display: flex; justify-content: space-between; font-size: 1.05rem; font-weight: 700; border-top: 1px solid #e2e8f0; padding-top: 0.4rem; color: {% if invoice.balance_due > 0 %}#d97706{% else %}#059669{% endif %};">
+            <span>Balance Due:</span>
+            <span>{{ currency_symbol }}{{ "{:,.2f}".format(invoice.balance_due) }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Items Table -->
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Description</th>
+          <th style="width: 10%;">Qty</th>
+          <th style="width: 18%;">Unit Price</th>
+          <th style="width: 12%;">Tax</th>
+          <th style="width: 18%; text-align: right;">Amount</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in invoice.items %}
+        <tr>
+          <td>
+            <div style="font-weight: 600; color: #0f172a;">{{ item.description }}</div>
+          </td>
+          <td>{{ item.quantity }}</td>
+          <td>{{ currency_symbol }}{{ "{:,.2f}".format(item.unit_price) }}</td>
+          <td>{{ item.tax_rate }}%</td>
+          <td style="text-align: right; font-weight: 600;">{{ currency_symbol }}{{ "{:,.2f}".format(item.total) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <!-- Totals Breakdown -->
+    <div class="totals-wrapper">
+      <div class="totals-box">
+        <div class="total-row">
+          <span>Subtotal:</span>
+          <span>{{ currency_symbol }}{{ "{:,.2f}".format(invoice.subtotal) }}</span>
+        </div>
+        <div class="total-row">
+          <span>Tax Amount:</span>
+          <span>{{ currency_symbol }}{{ "{:,.2f}".format(invoice.tax_amount) }}</span>
+        </div>
+        {% if invoice.discount_amount > 0 %}
+        <div class="total-row">
+          <span>Discount:</span>
+          <span>-{{ currency_symbol }}{{ "{:,.2f}".format(invoice.discount_amount) }}</span>
+        </div>
+        {% endif %}
+        <div class="total-row grand-total">
+          <span>Total Amount:</span>
+          <span>{{ currency_symbol }}{{ "{:,.2f}".format(invoice.total_amount) }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Notes and Payment Terms -->
+    <div class="footer-notes">
+      <div>
+        <div style="font-weight: 700; margin-bottom: 0.25rem; color: #334155;">Terms & Conditions</div>
+        <p>{{ invoice.terms or 'Payment is due within payment terms. Please quote invoice number with your payment.' }}</p>
+      </div>
+      <div>
+        <div style="font-weight: 700; margin-bottom: 0.25rem; color: #334155;">Customer Notes</div>
+        <p>{{ invoice.notes or 'Thank you for your partnership and business!' }}</p>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

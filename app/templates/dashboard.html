@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+
+{% block title %}Financial Dashboard - {{ company_name }}{% endblock %}
+{% block page_title %}Executive Financial Dashboard{% endblock %}
+
+{% block content %}
+<!-- KPI Metric Cards Grid -->
+<div class="kpi-grid">
+  <div class="kpi-card kpi-success">
+    <div class="kpi-header">
+      <span class="kpi-label">Total Revenue Collected</span>
+      <div class="kpi-icon-pill" style="background: var(--success-light); color: var(--success);">💰</div>
+    </div>
+    <div class="kpi-value">{{ currency_symbol }}{{ "{:,.2f}".format(stats.total_revenue) }}</div>
+    <div class="kpi-subtitle">Across all paid transactions</div>
+  </div>
+
+  <div class="kpi-card kpi-primary">
+    <div class="kpi-header">
+      <span class="kpi-label">Total Invoiced</span>
+      <div class="kpi-icon-pill" style="background: var(--primary-light); color: var(--primary);">📄</div>
+    </div>
+    <div class="kpi-value">{{ currency_symbol }}{{ "{:,.2f}".format(stats.total_invoiced) }}</div>
+    <div class="kpi-subtitle">{{ stats.active_invoices_count }} active invoices</div>
+  </div>
+
+  <div class="kpi-card kpi-warning">
+    <div class="kpi-header">
+      <span class="kpi-label">Outstanding Balance</span>
+      <div class="kpi-icon-pill" style="background: var(--warning-light); color: var(--warning);">⏳</div>
+    </div>
+    <div class="kpi-value">{{ currency_symbol }}{{ "{:,.2f}".format(stats.total_outstanding) }}</div>
+    <div class="kpi-subtitle">Awaiting customer clearance</div>
+  </div>
+
+  <div class="kpi-card kpi-danger">
+    <div class="kpi-header">
+      <span class="kpi-label">Overdue Amount</span>
+      <div class="kpi-icon-pill" style="background: var(--danger-light); color: var(--danger);">⚠️</div>
+    </div>
+    <div class="kpi-value">{{ currency_symbol }}{{ "{:,.2f}".format(stats.overdue_amount) }}</div>
+    <div class="kpi-subtitle">{{ stats.overdue_invoices_count }} past-due invoices</div>
+  </div>
+</div>
+
+<!-- Revenue Analytics Chart -->
+<div class="card" style="margin-bottom: 2rem;">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Revenue & Invoicing Trend (Past 6 Months)</h2>
+      <p style="font-size: 0.825rem; color: var(--text-muted); margin-top: 0.25rem;">Compare billed volume against cash collection velocity</p>
+    </div>
+    <div style="display: flex; gap: 1rem; font-size: 0.8rem;">
+      <div style="display: flex; align-items: center; gap: 0.4rem;">
+        <span style="display: inline-block; width: 10px; height: 10px; background: #818cf8; border-radius: 2px;"></span>
+        <span style="color: var(--text-secondary);">Invoiced</span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 0.4rem;">
+        <span style="display: inline-block; width: 10px; height: 10px; background: #34d399; border-radius: 2px;"></span>
+        <span style="color: var(--text-secondary);">Revenue</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dynamic CSS/HTML Bar visualization -->
+  {% set max_val = 1.0 %}
+  {% for item in stats.monthly_trend %}
+    {% if item.invoiced > max_val %}{% set max_val = item.invoiced %}{% endif %}
+    {% if item.revenue > max_val %}{% set max_val = item.revenue %}{% endif %}
+  {% endfor %}
+
+  <div class="chart-bar-container">
+    {% for item in stats.monthly_trend %}
+    {% set inv_pct = (item.invoiced / max_val * 100) | round | int if max_val > 0 else 0 %}
+    {% set rev_pct = (item.revenue / max_val * 100) | round | int if max_val > 0 else 0 %}
+    <div class="chart-bar-col">
+      <div class="bar-track" title="{{ item.month }}: Invoiced {{ currency_symbol }}{{ item.invoiced }} | Revenue {{ currency_symbol }}{{ item.revenue }}">
+        <div class="bar-fill-invoiced" style="height: {{ [inv_pct, 4] | max }}%;"></div>
+        <div class="bar-fill-revenue" style="height: {{ [rev_pct, 4] | max }}%;"></div>
+      </div>
+      <div class="bar-label">{{ item.month }}</div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Two-Column Recent Activity Section -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(450px, 1fr)); gap: 1.5rem;">
+  <!-- Recent Invoices -->
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Recent Invoices</h2>
+      <a href="/invoices" class="btn btn-secondary btn-sm">View All</a>
+    </div>
+    <div class="table-responsive">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Invoice #</th>
+            <th>Customer</th>
+            <th>Total</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for inv in stats.recent_invoices %}
+          <tr>
+            <td><a href="/invoices/{{ inv.id }}" style="color: #818cf8; text-decoration: none; font-weight: 600;">{{ inv.invoice_number }}</a></td>
+            <td>{{ inv.customer.name if inv.customer else 'N/A' }}</td>
+            <td style="font-weight: 600;">{{ currency_symbol }}{{ "{:,.2f}".format(inv.total_amount) }}</td>
+            <td>
+              <span class="badge badge-{{ inv.status.value.lower() }}">{{ inv.status.value }}</span>
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="4" style="text-align: center; color: var(--text-muted); padding: 2rem;">No invoices created yet.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Recent Payments -->
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Recent Payments</h2>
+      <a href="/payments" class="btn btn-secondary btn-sm">View Ledger</a>
+    </div>
+    <div class="table-responsive">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Invoice #</th>
+            <th>Method</th>
+            <th>Amount</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for pay in stats.recent_payments %}
+          <tr>
+            <td style="color: var(--text-secondary);">{{ pay.payment_date }}</td>
+            <td>
+              {% if pay.invoice %}
+              <a href="/invoices/{{ pay.invoice_id }}" style="color: #818cf8; text-decoration: none;">{{ pay.invoice.invoice_number }}</a>
+              {% else %}
+              #{{ pay.invoice_id }}
+              {% endif %}
+            </td>
+            <td><span class="badge badge-paid">{{ pay.payment_method.value.replace('_', ' ') }}</span></td>
+            <td style="font-weight: 600; color: var(--success);">+{{ currency_symbol }}{{ "{:,.2f}".format(pay.amount) }}</td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="4" style="text-align: center; color: var(--text-muted); padding: 2rem;">No payments recorded yet.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

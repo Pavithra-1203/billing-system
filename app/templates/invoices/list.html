@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block title %}Invoices - {{ company_name }}{% endblock %}
+{% block page_title %}Invoices Ledger{% endblock %}
+
+{% block topbar_actions %}
+<a href="/invoices/new" class="btn btn-primary btn-sm">
+  <span>+</span>
+  <span>New Invoice</span>
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="toolbar">
+  <form method="GET" action="/invoices" class="search-box">
+    <span class="search-icon">🔍</span>
+    <input type="text" name="search" class="form-control" placeholder="Search invoice # or customer..." value="{{ search }}">
+  </form>
+
+  <div class="filter-pills">
+    <a href="/invoices" class="pill-link {% if not status_filter %}active{% endif %}">All ({{ total }})</a>
+    <a href="/invoices?status_filter=DRAFT" class="pill-link {% if status_filter == 'DRAFT' %}active{% endif %}">Draft</a>
+    <a href="/invoices?status_filter=SENT" class="pill-link {% if status_filter == 'SENT' %}active{% endif %}">Sent</a>
+    <a href="/invoices?status_filter=PARTIALLY_PAID" class="pill-link {% if status_filter == 'PARTIALLY_PAID' %}active{% endif %}">Partial</a>
+    <a href="/invoices?status_filter=PAID" class="pill-link {% if status_filter == 'PAID' %}active{% endif %}">Paid</a>
+    <a href="/invoices?status_filter=OVERDUE" class="pill-link {% if status_filter == 'OVERDUE' %}active{% endif %}">Overdue</a>
+    <a href="/invoices?status_filter=CANCELLED" class="pill-link {% if status_filter == 'CANCELLED' %}active{% endif %}">Cancelled</a>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Invoice #</th>
+          <th>Customer</th>
+          <th>Issue Date</th>
+          <th>Due Date</th>
+          <th>Total Amount</th>
+          <th>Balance Due</th>
+          <th>Status</th>
+          <th style="text-align: right;">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for inv in invoices %}
+        <tr>
+          <td>
+            <a href="/invoices/{{ inv.id }}" style="font-weight: 600; color: #818cf8; text-decoration: none;">
+              {{ inv.invoice_number }}
+            </a>
+          </td>
+          <td>
+            {% if inv.customer %}
+            <a href="/customers/{{ inv.customer.id }}" style="color: var(--text-primary); text-decoration: none; font-weight: 500;">
+              {{ inv.customer.name }}
+            </a>
+            {% else %}
+            <span style="color: var(--text-muted);">Unknown</span>
+            {% endif %}
+          </td>
+          <td style="color: var(--text-secondary);">{{ inv.issue_date }}</td>
+          <td>
+            <span style="{% if inv.is_overdue %}color: var(--danger); font-weight: 600;{% else %}color: var(--text-secondary);{% endif %}">
+              {{ inv.due_date }}
+            </span>
+          </td>
+          <td style="font-weight: 600;">{{ currency_symbol }}{{ "{:,.2f}".format(inv.total_amount) }}</td>
+          <td>
+            {% if inv.balance_due > 0 %}
+            <span style="color: var(--warning); font-weight: 600;">{{ currency_symbol }}{{ "{:,.2f}".format(inv.balance_due) }}</span>
+            {% else %}
+            <span style="color: var(--success); font-weight: 500;">{{ currency_symbol }}0.00</span>
+            {% endif %}
+          </td>
+          <td>
+            <span class="badge badge-{{ inv.status.value.lower() }}">{{ inv.status.value }}</span>
+          </td>
+          <td style="text-align: right;">
+            <a href="/invoices/{{ inv.id }}" class="btn btn-secondary btn-sm">View</a>
+            <a href="/invoices/{{ inv.id }}/print" target="_blank" class="btn btn-secondary btn-sm" title="Print Invoice">🖨</a>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="8" style="text-align: center; color: var(--text-muted); padding: 3rem;">
+            No invoices found matching criteria. Click <strong>"New Invoice"</strong> to generate one.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

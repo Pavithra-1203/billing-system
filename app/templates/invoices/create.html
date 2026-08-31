@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+
+{% block title %}Create New Invoice - {{ company_name }}{% endblock %}
+{% block page_title %}Invoice Builder{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 1.5rem;">
+  <a href="/invoices" style="color: var(--text-secondary); text-decoration: none; font-size: 0.875rem;">← Back to Invoices</a>
+</div>
+
+<form id="create-invoice-form">
+  <div class="card" style="margin-bottom: 1.5rem;">
+    <div class="card-header">
+      <h2 class="card-title">Invoice General Information</h2>
+      <span style="font-family: monospace; font-size: 0.95rem; color: #818cf8; background: var(--bg-input); padding: 0.3rem 0.75rem; border-radius: var(--radius-sm); border: 1px solid var(--border-color);">
+        Suggested #: {{ next_invoice_number }}
+      </span>
+    </div>
+
+    <div class="form-grid" style="grid-template-columns: 2fr 1fr 1fr 1fr; margin-bottom: 1.5rem;">
+      <div class="form-group">
+        <label class="form-label">Select Customer *</label>
+        <select id="customer_id" class="form-select" required>
+          <option value="">-- Select a Customer --</option>
+          {% for c in customers %}
+          <option value="{{ c.id }}" {% if selected_customer_id == c.id %}selected{% endif %}>
+            {{ c.name }} {% if c.company %}({{ c.company }}){% endif %}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Issue Date *</label>
+        <input type="date" id="issue_date" class="form-control" value="{{ today_date }}" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Due Date *</label>
+        <input type="date" id="due_date" class="form-control" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Initial Status</label>
+        <select id="invoice_status" class="form-select">
+          <option value="DRAFT">DRAFT</option>
+          <option value="SENT" selected>SENT</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dynamic Line Items Card -->
+  <div class="card" style="margin-bottom: 1.5rem;">
+    <div class="card-header">
+      <h2 class="card-title">Itemized Services & Products</h2>
+      <button type="button" id="add-item-btn" class="btn btn-secondary btn-sm">+ Add Line Item</button>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table" style="margin-bottom: 1rem;">
+        <thead>
+          <tr>
+            <th style="width: 22%;">Catalog Preset</th>
+            <th style="width: 33%;">Description / Item Name *</th>
+            <th style="width: 10%;">Qty *</th>
+            <th style="width: 13%;">Unit Price ({{ currency_symbol }}) *</th>
+            <th style="width: 10%;">Tax (%)</th>
+            <th style="width: 12%;">Total ({{ currency_symbol }})</th>
+            <th style="width: 40px;"></th>
+          </tr>
+        </thead>
+        <tbody id="invoice-items-body">
+          <tr class="invoice-item-row">
+            <td>
+              <select class="form-select product-select" style="font-size: 0.85rem;">
+                <option value="">-- Custom Item --</option>
+                {% for p in products %}
+                <option value="{{ p.id }}" data-price="{{ p.unit_price }}" data-tax="{{ p.tax_rate }}" data-name="{{ p.name }}">
+                  {{ p.name }} ({{ currency_symbol }}{{ p.unit_price }})
+                </option>
+                {% endfor %}
+              </select>
+            </td>
+            <td>
+              <input type="text" class="form-control item-desc" placeholder="Service / product description" required>
+            </td>
+            <td>
+              <input type="number" class="form-control item-qty" min="0.01" step="any" value="1" required>
+            </td>
+            <td>
+              <input type="number" class="form-control item-price" min="0" step="0.01" value="0.00" required>
+            </td>
+            <td>
+              <input type="number" class="form-control item-tax" min="0" max="100" step="0.1" value="{{ default_tax_rate }}">
+            </td>
+            <td style="font-weight: 600; text-align: right; padding-right: 1.5rem;">
+              {{ currency_symbol }}<span class="item-total-display">0.00</span>
+            </td>
+            <td>
+              <button type="button" class="btn btn-danger btn-sm delete-item-btn" title="Remove row">✕</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Summary & Totals Breakdown -->
+    <div style="display: flex; justify-content: flex-end; margin-top: 1rem; border-top: 1px solid var(--border-color); padding-top: 1.5rem;">
+      <div style="width: 320px; display: flex; flex-direction: column; gap: 0.75rem;">
+        <div style="display: flex; justify-content: space-between; color: var(--text-secondary);">
+          <span>Subtotal:</span>
+          <span>{{ currency_symbol }}<span id="summary-subtotal">0.00</span></span>
+        </div>
+        <div style="display: flex; justify-content: space-between; color: var(--text-secondary);">
+          <span>Tax Amount:</span>
+          <span>{{ currency_symbol }}<span id="summary-tax">0.00</span></span>
+        </div>
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <span style="color: var(--text-secondary);">Discount:</span>
+          <div style="display: flex; align-items: center; gap: 0.35rem; width: 120px;">
+            <span>{{ currency_symbol }}</span>
+            <input type="number" id="discount-amount-input" class="form-control" min="0" step="0.01" value="0.00" style="padding: 0.25rem 0.5rem; text-align: right;">
+          </div>
+        </div>
+        <div style="display: flex; justify-content: space-between; font-size: 1.25rem; font-weight: 700; color: var(--text-primary); border-top: 1px solid var(--border-color); padding-top: 0.75rem;">
+          <span>Grand Total:</span>
+          <span>{{ currency_symbol }}<span id="summary-total">0.00</span></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notes & Terms -->
+  <div class="card" style="margin-bottom: 1.5rem;">
+    <div class="form-grid">
+      <div class="form-group">
+        <label class="form-label">Client Notes</label>
+        <textarea id="invoice_notes" class="form-control" rows="3" placeholder="Thank you for your business!"></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Payment Terms & Instructions</label>
+        <textarea id="invoice_terms" class="form-control" rows="3" placeholder="Payment due within 30 days. Wire transfer details: ..."></textarea>
+      </div>
+    </div>
+  </div>
+
+  <div style="display: flex; justify-content: flex-end; gap: 1rem; margin-bottom: 3rem;">
+    <a href="/invoices" class="btn btn-secondary">Cancel</a>
+    <button type="submit" class="btn btn-primary" style="padding: 0.75rem 2rem;">Save & Generate Invoice</button>
+  </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Set default due date to 30 days from today
+  const issueDateEl = document.getElementById('issue_date');
+  const dueDateEl = document.getElementById('due_date');
+  if (issueDateEl && dueDateEl) {
+    const today = new Date();
+    const dueDate = new Date(today);
+    dueDate.setDate(today.getDate() + 30);
+    dueDateEl.value = dueDate.toISOString().split('T')[0];
+  }
+</script>
+{% endblock %}
